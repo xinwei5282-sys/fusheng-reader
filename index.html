@@ -1,0 +1,28 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><title>浮生六十载 · 掌上书</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 20%,#713330,#241719);color:#f6dcaa;min-height:100vh;min-height:100dvh;display:grid;place-items:center;font:16px Georgia,"Songti SC",serif}
+main{text-align:center;width:min(86%,360px);margin:28px 0;padding:48px 24px 30px;border:1px solid #d8bb746b;outline:1px solid #d8bb7433;outline-offset:-6px}small{letter-spacing:.34em}h1{font-weight:400;font-size:clamp(25px,7vw,34px);letter-spacing:.1em;margin:22px 0 50px}input,button{display:block;padding:14px;width:100%;font:16px sans-serif;border-radius:6px}input{background:#fffaf0;border:1px solid #dabc83;color:#102d24;text-align:center}button{margin-top:14px;background:#e9c88c;color:#173429;border:0;letter-spacing:.16em;cursor:pointer}p{font:14px/1.6 sans-serif;min-height:44px;margin:18px 0 0}
+</style></head><body><main><small>家藏回忆录</small><h1>浮生六十载</h1>
+<form><input type="password" placeholder="请输入阅读密码" aria-label="阅读密码" autocomplete="off" required><button>翻开这本书</button></form><p role="status">请使用分享人提供的密码</p></main>
+<script>
+const form=document.querySelector('form'),note=document.querySelector('p'),btn=document.querySelector('button');
+let bytes;
+form.onsubmit=async e=>{
+ e.preventDefault();if(btn.disabled)return;
+ if(!window.crypto||!crypto.subtle){note.textContent='请在 Safari 或其他浏览器中打开此链接';return}
+ btn.disabled=true;
+ try{
+ if(!bytes){
+ note.textContent='正在加载书页…';
+ const res=await fetch('pages.bin');if(!res.ok)throw Error();
+ const buf=await res.arrayBuffer();if(buf.byteLength!==16635245)throw Error();
+ bytes=new Uint8Array(buf)
+ }
+ note.textContent='正在打开书本…';
+ const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(form.elements[0].value.trim()),'PBKDF2',false,['deriveKey']);
+ const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:bytes.slice(0,16),iterations:600000,hash:'SHA-256'},material,{name:'AES-GCM',length:256},false,['decrypt']);
+ const html=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(16,28)},key,bytes.subarray(28));
+ bytes=null;form.reset();document.open();document.write(new TextDecoder().decode(html));document.close()
+ }catch(err){note.textContent=bytes?'未能解锁，请核对阅读密码后重试':'书页加载失败，请检查网络后重试';btn.disabled=false}
+}
+</script></body></html>
